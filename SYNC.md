@@ -82,7 +82,7 @@ differs from the folder name (Steplist's key is `timeline`).
   name up in the reader's own links database.
 - Webhook addresses. Any address on `webhook.notionusercontent.com`, or any
   other address a page sends to, is the empty string in a template. In
-  particular `MEDIA_WEBHOOK` in `blocks/daybreak-cms/src/config.ts` must be
+  particular `MEDIA_WEBHOOK` in `blocks/lightful/src/config.ts` must be
   `""`, which leaves the page with no picture upload until the reader sets
   their own. If a template would carry a non-empty webhook address, do not
   push it: leave that template as it was and report it.
