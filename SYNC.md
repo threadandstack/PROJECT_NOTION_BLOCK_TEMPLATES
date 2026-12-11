@@ -18,7 +18,8 @@ followed by hand too.
    (`npx vite build` in `blocks/<name>/`, then delete `dist/`). If a template
    can't be made to pass, leave it as it was, push the others, and say so.
 4. **Nothing personal goes out.** See "What a template leaves out".
-5. Push straight to `main`, one commit per template, saying what changed for
+5. **Held-back blocks stay out.** See "A block with no template yet".
+6. Push straight to `main`, one commit per template, saying what changed for
    someone using the template.
 
 ## How to bring changes across
@@ -45,7 +46,13 @@ If nothing changed for a block, do nothing for it.
 
 ## A block with no template yet
 
-Every folder in the live repo's `blocks/` should have a template here. To make
+Every folder in the live repo's `blocks/` should have a template here, except
+the ones held back below.
+
+**Held back: `lightful`.** Do not make, update or publish a template for
+`blocks/lightful`, and do not copy any of its files into another template.
+The owner decided this on 11 December 2026 and will say when it changes. Leave
+it out of the run's report unless something of Lightful's is already here. To make
 a first one, follow `steplist/` for the shape:
 
 - a folder named after the block, a complete worker by itself;
