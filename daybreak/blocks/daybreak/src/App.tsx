@@ -18,6 +18,7 @@ import {
   nextStep,
   outlook,
   planDay,
+  reopened,
   PROGRESS_STEPS,
   SCHEDULE_DONE,
   skyWord,
@@ -389,6 +390,15 @@ export function App() {
       return next.size === current.size ? current : next
     })
   }, [rows])
+
+  // A task marked done and then moved back, here or in Notion, returns to the page.
+  useEffect(() => {
+    const back = new Set(reopened([...closing, ...hidden], rows, pending))
+    if (back.size === 0) return
+    const without = (set: ReadonlySet<string>) => new Set([...set].filter((id) => !back.has(id)))
+    setClosing(without)
+    setHidden(without)
+  }, [rows, pending, closing, hidden])
 
   const stepFor = useCallback(
     (id: string, fallback: string): Step => pending.get(id) ?? stepOf(String(rows.find((row) => row.id === id)?.propertiesByKey.progress ?? fallback)),

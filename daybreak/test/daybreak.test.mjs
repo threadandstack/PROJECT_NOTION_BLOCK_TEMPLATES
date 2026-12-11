@@ -471,3 +471,14 @@ test("the reader offers a task's dates, schedule and area for changing, and save
   assert.deepEqual(fieldWrite(area, "a-client"), { area: { type: "select", select: { id: "a-client" } } })
   assert.deepEqual(fieldWrite(area, null), { area: { type: "select", select: null } })
 })
+
+test("a task marked done and then moved back returns to the page", async () => {
+  const { reopened } = await import("../blocks/daybreak/src/day.ts")
+  const row = (id, progress) => ({ id, propertiesByKey: { progress } })
+  // Moved back in Notion: it returns.
+  assert.deepEqual(reopened(["a"], [row("a", "In progress")], new Map()), ["a"])
+  // Still done, or gone from the list because it is finished: it stays away.
+  assert.deepEqual(reopened(["a", "b"], [row("a", "Done")], new Map()), [])
+  // Just ticked: Notion still says In progress, but Done is on its way.
+  assert.deepEqual(reopened(["a"], [row("a", "In progress")], new Map([["a", "Done"]])), [])
+})
