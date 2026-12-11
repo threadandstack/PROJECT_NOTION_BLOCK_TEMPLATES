@@ -80,6 +80,11 @@ differs from the folder name (Steplist's key is `timeline`).
   `blocks/daybreak/src/menus.ts`, and the like in later pages). In a template
   every such `url` is the empty string, so the page falls back to looking the
   name up in the reader's own links database.
+- Channel profiles and avatars. They are the original author's. In a template,
+  `PROFILES` in `blocks/lightful/src/profiles.ts` must be an empty object with
+  no avatar imports, and `blocks/lightful/src/avatars/` must not be copied. If
+  a template would carry a name, handle or picture, do not push that template;
+  report it.
 - Webhook addresses. Any address on `webhook.notionusercontent.com`, or any
   other address a page sends to, is the empty string in a template. In
   particular `MEDIA_WEBHOOK` in `blocks/lightful/src/config.ts` must be
