@@ -75,6 +75,11 @@ differs from the folder name (Steplist's key is `timeline`).
   or "you" in comments; use an invented name in a test.
 - Workspace, page, database and worker ids; `workers.json`; `.env`; anything
   that looks like a key or token.
+- Notion page addresses. The live repo keeps the addresses of its sibling
+  pages in code (`SIBLINGS` in `blocks/content/src/config.ts`, `PAGES` in
+  `blocks/daybreak/src/menus.ts`, and the like in later pages). In a template
+  every such `url` is the empty string, so the page falls back to looking the
+  name up in the reader's own links database.
 - Places more exact than a city.
 - Notes about how Thread & Stack works: which workspace a block goes to
   first, client names, internal conventions.
