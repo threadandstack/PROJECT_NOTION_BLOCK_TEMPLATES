@@ -1,0 +1,1304 @@
+/*
+ * Daybreak: a photograph, the time, and the day's few tasks.
+ *
+ * The page keeps its own colours in both of Notion's themes, because the
+ * photograph is the background either way. The type is Crimson Pro for display
+ * and Inter for everything small; the colours are a warm off-white (--ink) and
+ * an ember accent (--ember). Change them here to make the page your own.
+ */
+
+#root {
+  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-serif: "Crimson Pro Variable", Georgia, "Times New Roman", serif;
+  --ink: #f5ede3;
+  --ink-soft: rgba(245, 237, 227, 0.78);
+  --ink-faint: rgba(245, 237, 227, 0.56);
+  --ember: #ff9d73;
+  --shadow: 0 1px 18px rgba(0, 0, 0, 0.45);
+
+  /*
+   * Glass: the one material everything that floats is made of. Three weights,
+   * from the heaviest (a window you read in) to the lightest (a pill you
+   * press). Each is dark and part see-through, so the photograph stays
+   * present behind it, and each blurs what is behind so words stay readable.
+   * See STYLE.md beside this block for when to use which.
+   */
+  --glass-pane: rgba(22, 29, 40, 0.44);
+  --glass-sheet: rgba(20, 27, 38, 0.5);
+  --glass-chip: rgba(245, 237, 227, 0.11);
+  --glass-chip-hover: rgba(245, 237, 227, 0.19);
+  --glass-chip-press: rgba(245, 237, 227, 0.26);
+  --glass: var(--glass-sheet);
+  --glass-line: rgba(245, 237, 227, 0.16);
+  /* A thin light edge along the top, as if the glass caught the sky. */
+  --glass-shine: inset 0 1px 0 rgba(245, 237, 227, 0.14);
+  --blur-pane: blur(30px) saturate(1.35);
+  --blur-sheet: blur(22px) saturate(1.2);
+  --blur-chip: blur(14px);
+  --veil: rgba(10, 14, 20, 0.2);
+  --radius-pane: 22px;
+  --radius-sheet: 16px;
+  --radius-chip: 999px;
+  --lift-pane: 0 24px 70px rgba(0, 0, 0, 0.38);
+  --lift-sheet: 0 12px 40px rgba(0, 0, 0, 0.32);
+
+  /* Motion: things glide and settle. Nothing bounces, flashes or spins for show. */
+  --ease-glide: cubic-bezier(0.3, 0.7, 0.2, 1);
+  --time-glide: 0.38s;
+  --time-quick: 0.15s;
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+
+/*
+ * As a custom page the frame is the height of the window, so the page fills
+ * it. As a block the frame takes the page's own height, which settles at the
+ * lower bound. The upper bound stops the two from chasing each other.
+ */
+.daybreak {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: clamp(640px, 100vh, 1400px);
+  overflow: hidden;
+  isolation: isolate;
+  background: #1c2533;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── The photograph ───────────────────────────────────────────────────────── */
+
+.backdrop,
+.backdrop-photo,
+.backdrop-shade {
+  position: absolute;
+  inset: 0;
+}
+
+.backdrop {
+  z-index: -1;
+  transition: background-color 1.2s ease;
+}
+
+.backdrop-photo {
+  background-size: cover;
+  background-position: center;
+  animation: photo-in 0.9s ease both;
+}
+
+/* Darkens the two sides, where the words are, and leaves the middle of the photograph clear. */
+.backdrop-shade {
+  background:
+    linear-gradient(to right, rgba(10, 14, 20, 0.5), rgba(10, 14, 20, 0.12) 38%, rgba(10, 14, 20, 0) 52%, rgba(10, 14, 20, 0.14) 66%, rgba(10, 14, 20, 0.46)),
+    linear-gradient(to bottom, rgba(10, 14, 20, 0.34), rgba(10, 14, 20, 0.04) 26%, rgba(10, 14, 20, 0.06) 64%, rgba(10, 14, 20, 0.56));
+}
+
+@keyframes photo-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── Top: the mark and the weather ────────────────────────────────────────── */
+
+.top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 28px;
+  padding: 28px 36px 0;
+  text-shadow: var(--shadow);
+}
+
+/* The mark takes a tint of the photograph it sits on, set per photo in photos.ts. */
+.mark {
+  flex: none;
+  transition: color 1.6s ease;
+}
+
+/* Optional words in the top-left corner: MARK in config.ts. Swap in your own logo here if you have one. */
+.mark-text {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+
+/* The menus: plain words until one is opened, so they don't compete with the photograph. */
+.menus {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  margin-top: 14px;
+}
+
+.menu {
+  position: relative;
+}
+
+.menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  text-shadow: inherit;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.menu-button svg {
+  opacity: 0.55;
+}
+
+.menu-button:hover,
+.menu-button.is-open {
+  border-color: var(--glass-line);
+  background: var(--glass);
+  color: var(--ink);
+}
+
+.menu-button:focus-visible,
+.menu-row:focus-visible {
+  outline: 2px solid var(--ink-soft);
+  outline-offset: 1px;
+}
+
+.menu-list {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(340px, calc(100vw - 48px));
+  max-height: min(440px, 60vh);
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-sheet);
+  background: var(--glass-sheet);
+  backdrop-filter: var(--blur-sheet);
+  -webkit-backdrop-filter: var(--blur-sheet);
+  box-shadow: var(--glass-shine), var(--lift-sheet);
+  text-shadow: none;
+  animation: menu-in 0.16s ease both;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.menu-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-row:hover {
+  background: rgba(245, 237, 227, 0.1);
+}
+
+.menu-row-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-row-note {
+  flex: none;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.menu-quiet {
+  margin: 0;
+  padding: 10px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.weather {
+  /* Stays on the right when there is no mark in the opposite corner. */
+  margin-left: auto;
+  flex: none;
+  text-align: right;
+}
+
+.weather-now {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.sky-icon {
+  filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.4));
+}
+
+.weather-temp {
+  font-family: var(--font-serif);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.weather-words {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.weather-detail {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+/* ── Middle: tasks on the left, the time on the right ─────────────────────── */
+
+.middle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 48px;
+  min-height: 0;
+  padding: 12px 36px;
+  text-shadow: var(--shadow);
+}
+
+.time {
+  text-align: right;
+}
+
+.date {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.clock {
+  margin: 2px 0 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(88px, 16vh, 160px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.greeting {
+  margin: 6px 0 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(24px, 4vh, 38px);
+  line-height: 1.15;
+}
+
+.focus {
+  max-width: 520px;
+  min-width: 0;
+}
+
+.label {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.tasks + .label {
+  margin-top: 18px;
+}
+
+.focus-quiet {
+  margin: 0 0 14px;
+  max-width: 320px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 20px;
+  color: var(--ink-soft);
+}
+
+.more {
+  margin: 6px 0 0 24px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-soft);
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+.more:hover {
+  color: var(--ink);
+  background: rgba(245, 237, 227, 0.12);
+}
+
+/* ── The calendar, above the tasks ────────────────────────────────────────── */
+
+.agenda {
+  margin-bottom: 20px;
+}
+
+.events {
+  display: grid;
+  justify-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-line {
+  display: grid;
+  grid-template-columns: 54px minmax(0, auto) auto;
+  align-items: baseline;
+  column-gap: 10px;
+  max-width: 100%;
+  padding: 4px 6px 4px 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+.event-line:hover .event-title {
+  background: rgba(245, 237, 227, 0.12);
+}
+
+.event-time {
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.event-title {
+  min-width: 0;
+  margin: -2px -4px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event.is-now .event-time {
+  color: var(--ember);
+}
+
+.events-more {
+  margin: 4px 0 0 64px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+/* ── Tasks ────────────────────────────────────────────────────────────────── */
+
+.tasks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Beside the photograph the list is only as wide as its longest task. */
+.focus .tasks {
+  display: grid;
+  justify-items: start;
+}
+
+.task {
+  display: grid;
+  grid-template-columns: auto minmax(0, auto) auto;
+  justify-content: start;
+  align-items: center;
+  column-gap: 10px;
+  padding: 3px 0;
+  transition: opacity 0.5s ease 0.35s;
+}
+
+/* The circle is the task's status. Each click moves it on a step; the drawing says which. */
+.task-step {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.status-icon {
+  display: block;
+  filter: drop-shadow(0 1px 5px rgba(0, 0, 0, 0.4));
+}
+
+/*
+ * Each status keeps the colour its icon has in the Tasks database, lightened
+ * so it reads on a photograph.
+ */
+.status-icon.is-not-started {
+  color: rgba(245, 237, 227, 0.72);
+}
+
+.status-icon.is-planning {
+  color: #cbacec;
+}
+
+.status-icon.is-in-progress {
+  color: #8fc3ea;
+}
+
+.status-icon.is-done {
+  color: #92d3aa;
+}
+
+/* The tick is cut out of the filled circle, in the page's own dark. */
+.status-tick {
+  stroke: #1c2533;
+}
+
+.task-step:hover:not(:disabled) {
+  transform: scale(1.14);
+}
+
+.task-step:disabled {
+  cursor: default;
+}
+
+.task-title {
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ink);
+  text-align: left;
+  text-shadow: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.task-title:hover {
+  background: rgba(245, 237, 227, 0.12);
+}
+
+.task-note {
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
+.task-note.is-urgent {
+  color: var(--ember);
+}
+
+.task.is-closing {
+  opacity: 0;
+}
+
+.task.is-closing .task-title {
+  text-decoration: line-through;
+  color: var(--ink-soft);
+}
+
+/* ── Bottom: credit, word of the day, the week ────────────────────────────── */
+
+.bottom {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 24px;
+  padding: 0 36px 26px;
+  text-shadow: var(--shadow);
+}
+
+.corner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* Steps to another photograph of the same time of day. Quiet until hovered. */
+.shift {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-right: -8px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease, transform 0.4s ease;
+}
+
+.shift-name {
+  display: none;
+}
+
+.shift:hover {
+  border-color: var(--glass-line);
+  background: var(--glass);
+  color: var(--ink);
+  transform: rotate(180deg);
+}
+
+.shift.is-busy {
+  color: var(--ink);
+}
+
+.shift.is-busy svg {
+  animation: shift-turn 0.9s linear infinite;
+}
+
+@keyframes shift-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.shift:focus-visible {
+  outline: 2px solid var(--ink-soft);
+  outline-offset: 1px;
+}
+
+.credit {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.credit span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+
+.credit-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(245, 237, 227, 0.3);
+  text-underline-offset: 2px;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+.credit-link:hover {
+  color: var(--ink);
+}
+
+.word {
+  margin: 0;
+  text-align: center;
+}
+
+.word-hanzi {
+  display: block;
+  font-family: "Noto Serif SC", "Songti SC", "SimSun", "PingFang SC", "Microsoft YaHei", serif;
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+}
+
+.word-gloss {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.week {
+  position: relative;
+  flex: none;
+}
+
+.week-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-chip);
+  background: var(--glass);
+  backdrop-filter: var(--blur-chip);
+  -webkit-backdrop-filter: var(--blur-chip);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.week-toggle:hover {
+  background: rgba(20, 27, 38, 0.66);
+}
+
+.week-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(245, 237, 227, 0.18);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.panel {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  width: min(380px, calc(100vw - 48px));
+  max-height: min(420px, 52vh);
+  padding: 14px 14px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-sheet);
+  background: var(--glass-sheet);
+  backdrop-filter: var(--blur-sheet);
+  -webkit-backdrop-filter: var(--blur-sheet);
+  box-shadow: var(--glass-shine), var(--lift-sheet);
+  text-shadow: none;
+  animation: panel-in 0.18s ease both;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.panel .task {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  justify-content: stretch;
+  padding: 4px 0;
+}
+
+.panel .task-title {
+  font-size: 14px;
+  font-weight: 450;
+}
+
+.panel-empty {
+  margin: 4px 4px 6px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.panel-foot {
+  margin: 10px 4px 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--glass-line);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+/* ── The reader: a task, event or page opened on the photograph ───────────── */
+
+.reader-veil {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--veil);
+  animation: veil-in 0.18s ease backwards;
+}
+
+/* The veil fades by colour, not opacity: an element that is fading its opacity
+   cuts its children off from what is behind them, and the pane's blur stops working. */
+@keyframes veil-in {
+  from {
+    background: transparent;
+  }
+}
+
+.reader {
+  position: relative;
+  width: min(520px, 100%);
+  max-height: 100%;
+  padding: 30px 32px 26px;
+  overflow-y: auto;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-pane);
+  background: var(--glass-pane);
+  backdrop-filter: var(--blur-pane);
+  -webkit-backdrop-filter: var(--blur-pane);
+  box-shadow: var(--glass-shine), var(--lift-pane);
+  outline: none;
+  animation: reader-in 0.22s ease both;
+}
+
+@keyframes reader-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.reader-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+
+.reader-close:hover {
+  background: rgba(245, 237, 227, 0.12);
+  color: var(--ink);
+}
+
+.reader-title {
+  margin: 0;
+  padding-right: 24px;
+  font-family: var(--font-serif);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+}
+
+/* ── Pills: the one control the reader is built from ──────────────────────── */
+
+/* A pill shows a value and is pressed to change it. */
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 5px 13px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-chip);
+  background: var(--glass-chip);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--time-quick) ease, border-color var(--time-quick) ease, color var(--time-quick) ease;
+}
+
+.chip:hover {
+  background: var(--glass-chip-hover);
+}
+
+.chip:active {
+  background: var(--glass-chip-press);
+}
+
+.chip:disabled {
+  cursor: default;
+}
+
+/* Nothing chosen yet: quieter, with a dashed edge that invites a choice. */
+.chip.is-empty {
+  border-style: dashed;
+  background: none;
+  color: var(--ink-faint);
+}
+
+.chip.is-empty:hover {
+  background: var(--glass-chip);
+  color: var(--ink-soft);
+}
+
+.chip .status-icon {
+  width: 16px;
+  height: 16px;
+  filter: none;
+}
+
+/*
+ * A pill whose word changes. Every face shares one cell, so the pill is as
+ * wide as its longest word and never jumps. The old word leaves to the right
+ * while the new one arrives from the left, both at the same pace, so it reads
+ * as one strip sliding through the pill.
+ */
+.chip.slide {
+  display: inline-grid;
+  overflow: hidden;
+}
+
+.slide-face {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.slide-face.is-ghost {
+  visibility: hidden;
+}
+
+.slide-face.is-in {
+  animation: slide-in var(--time-glide) var(--ease-glide) both;
+}
+
+.slide-face.is-out {
+  animation: slide-out var(--time-glide) var(--ease-glide) both;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-120%);
+  }
+}
+
+@keyframes slide-out {
+  to {
+    opacity: 0;
+    transform: translateX(120%);
+  }
+}
+
+.reader-step {
+  margin: 20px 0 0 -2px;
+  padding-left: 8px;
+}
+
+/* A property that can be changed: its pill, then anything said about it. */
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+/* The browser's own date field, unseen, covering the pill so a press opens its picker. */
+.field-date-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.field-date-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.field-date:focus-within {
+  outline: 2px solid var(--ink-soft);
+  outline-offset: 1px;
+}
+
+.field-note {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.field-note.is-urgent {
+  color: var(--ember);
+}
+
+.field-clear {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+
+.field-clear svg {
+  width: 12px;
+  height: 12px;
+}
+
+.field-clear:hover {
+  background: var(--glass-chip);
+  color: var(--ink);
+}
+
+/* The other options, laid out beside the pill once it is pressed. */
+.field-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  animation: options-in var(--time-glide) var(--ease-glide) both;
+}
+
+@keyframes options-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+
+.chip.is-option {
+  background: none;
+  color: var(--ink-soft);
+}
+
+.chip.is-option:hover {
+  background: var(--glass-chip-hover);
+  color: var(--ink);
+}
+
+.reader-facts {
+  display: grid;
+  gap: 10px;
+  margin: 22px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--glass-line);
+}
+
+.reader-fact {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+
+.reader-fact.is-field {
+  align-items: center;
+}
+
+.reader-fact.is-field + .reader-fact:not(.is-field) {
+  margin-top: 4px;
+}
+
+.reader-fact dt {
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.reader-fact dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.reader-fact dd.is-urgent {
+  color: var(--ember);
+}
+
+.reader-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.reader-action {
+  padding: 9px 18px;
+  border: 1px solid var(--glass-line);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.reader-action:hover {
+  background: rgba(245, 237, 227, 0.12);
+}
+
+.reader-action.is-primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #1c2533;
+}
+
+.reader-action.is-primary:hover {
+  background: #fff8ef;
+}
+
+/* ── Messages ─────────────────────────────────────────────────────────────── */
+
+.notice {
+  position: absolute;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100% - 48px));
+  padding: 10px 16px;
+  border: 1px solid var(--glass-line);
+  border-radius: 12px;
+  background: rgba(20, 27, 38, 0.82);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: #f5ede3;
+}
+
+/* ── Keyboard, motion, small frames ───────────────────────────────────────── */
+
+.daybreak button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-face.is-in,
+  .slide-face.is-out,
+  .field-options {
+    animation-duration: 0.01s;
+  }
+
+  .backdrop-photo,
+  .panel,
+  .menu-list,
+  .reader,
+  .reader-veil {
+    animation: none;
+  }
+
+  .backdrop,
+  .task,
+  .task-step {
+    transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .top {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 20px 20px 0;
+  }
+
+  /* The menus drop to their own line under the mark and weather, and stay on
+     one line: they slide sideways rather than stacking into a second row. */
+  .menus {
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+    margin: 0 -20px;
+    padding: 0 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .menus::-webkit-scrollbar {
+    display: none;
+  }
+
+  .menu {
+    flex: none;
+  }
+
+  .mark-text {
+    font-size: 22px;
+  }
+
+  /* A title gets two lines before it is cut short. */
+  .task {
+    align-items: start;
+  }
+
+  .task-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+
+  .task-note {
+    padding-top: 6px;
+  }
+
+  .menu {
+    position: static;
+  }
+
+  .menu-list {
+    top: auto;
+    left: 20px;
+    margin-top: 8px;
+  }
+
+  /* Too narrow for two columns: the time goes above the tasks. */
+  .middle {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 28px;
+    padding: 12px 20px;
+  }
+
+  .time {
+    order: -1;
+    text-align: left;
+  }
+
+  .bottom {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 20px 20px;
+  }
+
+  .word {
+    display: none;
+  }
+
+  /* The credit and the next-photograph button become one small control: the
+     turning arrows with the photographer's name beside them. A tap anywhere
+     on it brings another photograph. */
+  .credit {
+    display: none;
+  }
+
+  .shift {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    width: auto;
+    min-width: 0;
+    height: 44px;
+    margin-right: 0;
+    padding: 0 6px;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .shift:hover {
+    border-color: transparent;
+    background: none;
+    color: var(--ink-faint);
+    transform: none;
+  }
+
+  .shift svg {
+    flex: none;
+  }
+
+  .shift-name {
+    display: block;
+    max-width: 38vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .clock {
+    font-size: clamp(64px, 20vw, 112px);
+  }
+}
+
+/*
+ * Notion's phone app floats its own bar (menu, Ask AI, new page) over the
+ * bottom of a custom page. On a narrow touch screen the foot of the page
+ * keeps clear of it, so the week button and the credit can still be reached.
+ */
+@media (max-width: 760px) and (pointer: coarse) {
+  .bottom {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .notice {
+    bottom: calc(172px + env(safe-area-inset-bottom, 0px));
+  }
+}

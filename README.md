@@ -1,12 +1,13 @@
 # Notion Block Templates
 
-Custom blocks for Notion, by [Thread & Stack](https://threadandstack.com). Each
+Custom blocks and pages for Notion, by [Thread & Stack](https://threadandstack.com). Each
 folder is a complete, self-contained Notion Worker you can deploy to your own
 workspace.
 
 | Template | What it is |
 |---|---|
 | [`steplist/`](steplist/) | A numbered list of steps under a heading. Change a step's status in place, open a step to read its detail, all in Notion's own colours. |
+| [`daybreak/`](daybreak/) | A calm, full-page start to the day: a photograph that follows the sun, the time, the weather and today's tasks from your own database. Comes with a setup guide for an AI coding agent to fit it to your workspace. |
 
 ## Before you start
 
