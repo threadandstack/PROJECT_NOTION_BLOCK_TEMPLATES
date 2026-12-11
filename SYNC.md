@@ -52,8 +52,9 @@ the ones held back below.
 **Held back: `lightful`.** Do not make, update or publish a template for
 `blocks/lightful`, and do not copy any of its files into another template.
 The owner decided this on 11 December 2026 and will say when it changes. Leave
-it out of the run's report unless something of Lightful's is already here. To make
-a first one, follow `steplist/` for the shape:
+it out of the run's report unless something of Lightful's is already here.
+
+To make a first one, follow `steplist/` for the shape:
 
 - a folder named after the block, a complete worker by itself;
 - `src/index.ts` with only that block's declaration, and only the databases
