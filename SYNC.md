@@ -80,6 +80,12 @@ differs from the folder name (Steplist's key is `timeline`).
   `blocks/daybreak/src/menus.ts`, and the like in later pages). In a template
   every such `url` is the empty string, so the page falls back to looking the
   name up in the reader's own links database.
+- Webhook addresses. Any address on `webhook.notionusercontent.com`, or any
+  other address a page sends to, is the empty string in a template. In
+  particular `MEDIA_WEBHOOK` in `blocks/daybreak-cms/src/config.ts` must be
+  `""`, which leaves the page with no picture upload until the reader sets
+  their own. If a template would carry a non-empty webhook address, do not
+  push it: leave that template as it was and report it.
 - Places more exact than a city.
 - Notes about how Thread & Stack works: which workspace a block goes to
   first, client names, internal conventions.
