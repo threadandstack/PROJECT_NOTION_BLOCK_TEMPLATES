@@ -29,16 +29,19 @@ const statusSchema = {
     { id: "o-done", name: "Shipped", color: "green" },
   ],
   groups: [
-    { id: "g1", name: "To-do", option_ids: ["o-todo"] },
-    { id: "g2", name: "In progress", option_ids: ["o-doing"] },
-    { id: "g3", name: "Complete", option_ids: ["o-done"] },
+    { id: "g1", name: "To-do", optionIds: ["o-todo"] },
+    { id: "g2", name: "In progress", optionIds: ["o-doing"] },
+    { id: "g3", name: "Complete", optionIds: ["o-done"] },
   ],
 }
 
 test("declares the steplist block and the properties it binds", async () => {
   const source = await readFile(workerUrl, "utf8")
 
-  assert.match(source, /worker\.customBlock\("steplist"/)
+  // The key stays "timeline" deliberately — it is the identity placed blocks
+  // bind to, so renaming it would orphan the ones already on pages. Only the
+  // display name and slash command are the block's public name.
+  assert.match(source, /worker\.customBlock\("timeline"/)
   assert.match(source, /name:\s*"Steplist"/)
   assert.match(source, /slashCommand:\s*"steplist"/)
   assert.match(source, /path:\s*"\.\/blocks\/steplist"/)

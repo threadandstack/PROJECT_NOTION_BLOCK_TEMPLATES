@@ -1,10 +1,6 @@
-import type {
-  NotionDataSourcePage,
-  NotionDataSourceValue,
-  NotionPropertyOption,
-  NotionPropertySchema,
-} from "@notionhq/custom-blocks"
+import type { NotionPropertyOption, NotionPropertySchema } from "@notionhq/custom-blocks"
 import { fromStored } from "./richText.ts"
+import type { Row as NotionDataSourcePage, RowValue as NotionDataSourceValue } from "./rows.ts"
 
 /**
  * How a step's status reads visually on the rail. Derived from the bound Status
@@ -164,7 +160,7 @@ export function statusGroups(schema: NotionPropertySchema | undefined): StatusGr
   const placed = new Set<string>()
   const groups = schema.groups
     .map((group) => {
-      const members = options.filter((option) => group.option_ids.includes(option.id))
+      const members = options.filter((option) => group.optionIds.includes(option.id))
       members.forEach((option) => placed.add(option.id))
       return { name: group.name, options: members }
     })
@@ -186,7 +182,7 @@ function phaseForStatus(
   if (schema?.type === "status") {
     const option = schema.options?.find((candidate) => candidate.name === status)
     const group = schema.groups?.find((candidate) =>
-      option ? candidate.option_ids.includes(option.id) : false
+      option ? candidate.optionIds.includes(option.id) : false
     )
     if (group) {
       const name = group.name.toLowerCase()

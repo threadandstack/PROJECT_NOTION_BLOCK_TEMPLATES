@@ -18,7 +18,7 @@ export default worker
 // The declaration key is the stable identity every placed block is bound to.
 // Don't rename it once blocks are on pages, or they lose their binding; the
 // display name and slash command can change freely.
-worker.customBlock("steplist", {
+worker.customBlock("timeline", {
   name: "Steplist",
   description:
     "A numbered list of steps under a heading. Each step expands to reveal its detail, and carries a status you can change in place.",
@@ -28,6 +28,8 @@ worker.customBlock("steplist", {
   command: "npx vite build",
   output: "dist",
   version: 1,
+  // Read, add, edit and remove steps. Each viewer approves this once.
+  grants: [{ action: "page", resource: "data_source:steps" }],
   dataSources: {
     steps: {
       name: "Steps",
