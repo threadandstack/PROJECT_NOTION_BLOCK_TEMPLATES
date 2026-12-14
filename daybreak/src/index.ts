@@ -46,6 +46,8 @@ worker.customBlock("daybreak", {
     { action: "page.read", resource: "data_source:events" },
     // The photographs: the pool is read from Notion, and each image comes straight from Unsplash.
     { action: "page.read", resource: "data_source:photos" },
+    // Stepping to another photograph writes the time to its row, so every Daybreak page shows the same one.
+    { action: "page.update", resource: "data_source:photos" },
     { action: "network.fetch", resource: "https://images.unsplash.com" },
     // The credit links to the photographer on Unsplash, as its terms ask.
     { action: "network.fetch", resource: "https://unsplash.com" },
@@ -126,6 +128,7 @@ worker.customBlock("daybreak", {
         band: { name: "Part of day", description: "Dawn, Morning, Afternoon, Evening or Night.", type: "select" },
         colour: { name: "Colour", description: "The photo's dominant colour. Tints the corner mark.", type: "rich_text" },
         hide: { name: "Hide", description: "Ticked photographs are never shown.", type: "checkbox" },
+        chosen: { name: "Chosen", description: "When this photograph was last picked with the \"another photograph\" button. The one picked most recently today is shown on every Daybreak page.", type: "date" },
       },
     },
     events: {

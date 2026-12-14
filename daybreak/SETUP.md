@@ -195,7 +195,9 @@ Notion database, which the page draws from.
    go-ahead, create it, or tell them the columns: Name (title), Photo ID
    (text), Image (URL), Photographer (text), Profile (URL), Part of day
    (select: Dawn, Morning, Afternoon, Evening, Night), Colour (text), Added
-   (date), and Hide (checkbox). Ticking Hide retires a photograph they dislike.
+   (date), Hide (checkbox) and Chosen (date). Ticking Hide retires a photograph they dislike. Chosen is
+   written by the page when someone presses the "another photograph" button, so
+   every Daybreak page shows the same one; the page needs permission to update this database.
 4. After the first deploy (step 8): `ntn workers env push`, then
    `ntn workers databases attach daybreakPhotos <link to the database>`. If
    the deploy itself asks for the database first, attach and deploy again.
