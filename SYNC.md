@@ -44,15 +44,24 @@ brought up to. For each block:
 
 If nothing changed for a block, do nothing for it.
 
+**When the recorded commit is not on the live repo's `main`, leave that
+template alone.** It was brought up to date by hand from a branch that has not
+been merged, so it is ahead of `main`, and comparing the two would undo its
+newer work. Check with `git merge-base --is-ancestor <commit> origin/main`.
+Daybreak is in this state from 16 December 2026, from `daybreak-next`. Once
+that branch is merged, carry on as usual. If it was squashed, so the commit
+never reaches `main`, compare the folders directly and say so in the report.
+
 ## A block with no template yet
 
 Every folder in the live repo's `blocks/` should have a template here, except
 the ones held back below.
 
-**Held back: `lightful`.** Do not make, update or publish a template for
-`blocks/lightful`, and do not copy any of its files into another template.
+**Held back: `lightsmith`, called `lightful` until 15 December 2026.** Do not
+make, update or publish a template for `blocks/lightsmith` or `blocks/lightful`,
+and do not copy any of their files into another template, under either name.
 The owner decided this on 11 December 2026 and will say when it changes. Leave
-it out of the run's report unless something of Lightful's is already here.
+it out of the run's report unless something of Lightsmith's is already here.
 
 To make a first one, follow `steplist/` for the shape:
 
@@ -89,13 +98,13 @@ differs from the folder name (Steplist's key is `timeline`).
   every such `url` is the empty string, so the page falls back to looking the
   name up in the reader's own links database.
 - Channel profiles and avatars. They are the original author's. In a template,
-  `PROFILES` in `blocks/lightful/src/profiles.ts` must be an empty object with
-  no avatar imports, and `blocks/lightful/src/avatars/` must not be copied. If
+  `PROFILES` in `blocks/lightsmith/src/profiles.ts` must be an empty object with
+  no avatar imports, and `blocks/lightsmith/src/avatars/` must not be copied. If
   a template would carry a name, handle or picture, do not push that template;
   report it.
 - Webhook addresses. Any address on `webhook.notionusercontent.com`, or any
   other address a page sends to, is the empty string in a template. In
-  particular `MEDIA_WEBHOOK` in `blocks/lightful/src/config.ts` must be
+  particular `MEDIA_WEBHOOK` in `blocks/lightsmith/src/config.ts` must be
   `""`, which leaves the page with no picture upload until the reader sets
   their own. If a template would carry a non-empty webhook address, do not
   push it: leave that template as it was and report it.
@@ -129,8 +138,12 @@ scripts), `package-lock.json`.
   the optional words in the corner (`MARK`). The live page has `PLACE` in
   `weather.ts` and a `Logo.tsx`; the template has neither.
 - `App.tsx` shows `MARK` where the live page shows its logo, and
-  `index.css` has `.mark-text` where the live one has `.mark-logo`.
-- No "Setup sessions" menu: not in `menus.ts`, not in `src/index.ts`.
+  `index.css` has `.mark-text` where the live one has `.mark-logo`. The live
+  page's `Wordmark.tsx` is brand artwork and is not copied.
+- `test/pick.test.mjs` and `test/shade.test.mjs` have no check that other pages
+  hold the same files, because there are no other pages here.
+- No "Setup sessions" menu: not in `menus.ts`, not in `src/index.ts` (the
+  `page.archive` grant included), not in `TopMenus.tsx`.
 - The comment above the task option names in `day.ts`, and the opening
   comments of `words.ts`, `menus.ts`, `index.css` and the Daybreak section of
   `src/index.ts`, which are written for someone adapting the page.
