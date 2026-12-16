@@ -8,12 +8,17 @@ that belong to today.
   night each have their own, and the changeover follows your real sunrise and
   sunset, so a winter evening starts mid-afternoon.
 - **Today, then this week.** Tasks come from your own tasks database. Click a
-  task's circle to move it on a step; nothing is created or deleted.
+  task's circle to move it on a step.
 - **A reader.** Click a task, or a row in a menu, and it opens in a pane of
-  glass over the photograph. A task's status, dates and labels can be changed
-  there.
+  glass over the photograph. A task's name, status, dates and labels can be
+  changed there.
 - **Menus.** Short lists from the other databases you work from, along the
   top.
+- **Tidying up.** Draw a box over rows, or Ctrl/Cmd and Shift click, then press
+  Delete. On a phone, press and hold. Deleted rows go to Notion's trash, and
+  Ctrl/Cmd Z or Undo brings them back.
+- **Words you can read.** The page looks at each photograph and darkens it only
+  where it is bright behind the words.
 - **Weather**, from Open-Meteo, with the one thing worth knowing before you go
   out.
 - **A line a day.** A word of the day, or whatever you'd like to see each
@@ -63,7 +68,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:9873 and, in the Data panel, point each data source at
+Open http://localhost:9873 and, in the Bindings panel, point each data source at
 its "Daybreak sample …" file. The preview is read-only: changing a task only
 works in a real workspace.
 

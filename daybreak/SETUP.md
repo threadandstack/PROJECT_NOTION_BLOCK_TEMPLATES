@@ -43,6 +43,8 @@ task or a row without leaving the page.
 | What can be changed in the reader | `blocks/daybreak/src/fields.ts` |
 | The photographs | `blocks/daybreak/src/photos.ts`, `src/daybreak-photos.ts` |
 | The word of the day | `blocks/daybreak/src/words.ts` |
+| Choosing rows and deleting them | `blocks/daybreak/src/Picker.tsx`, `pick.ts`, `pick.css` |
+| How much the photograph is darkened behind the words | `blocks/daybreak/src/shade.ts`, `pales.ts` |
 | How it looks, and why | `blocks/daybreak/STYLE.md`, `blocks/daybreak/src/index.css` |
 
 ## 1. Check what's needed
@@ -71,7 +73,7 @@ npm run check && npm test
 npm run dev
 ```
 
-Open http://localhost:9873. In the shell's Data panel, point each data source
+Open http://localhost:9873. In the shell's Bindings panel, point each data source
 at its "Daybreak sample …" file. Show the person the page before changing
 anything, so they know what they are fitting to their workspace.
 
@@ -161,9 +163,19 @@ six.
 
 For each menu they want, in `menus.ts`: the label, which columns make its
 note and its reader facts, the sort, and any filter. In `src/index.ts`: a data
-source with the same key, its properties named after their columns, and a
-`page.read` grant. A test checks the two files agree. Remove the menus they
-don't want from both files, and their sample files from `data/`.
+source with the same key, its properties named after their columns, a
+`page.read` grant, and its place in the `page.archive` grant's list. In
+`TopMenus.tsx`, `NOUNS` says what one row is called. A test checks the menus and
+data sources agree. Remove the menus they don't want from all three files, and
+their sample files from `data/`.
+
+**Ask whether they want to delete from the page.** As it ships, tasks and menu
+rows can be chosen and deleted from Daybreak. Deleting moves the page to
+Notion's trash, with an Undo, and there is no "are you sure". If they would
+rather the page could never delete, remove the `page.archive` grant from
+`src/index.ts` and `<Picker />` from `App.tsx`. To keep it for some databases
+only, shorten the grant's list and remove `pickable(...)` from the rows of the
+rest.
 
 Limits that shape a menu: a filter is one condition or one flat "and" group,
 never "or"; a query returns at most 999 rows; and the page can read a row's
@@ -265,7 +277,8 @@ Open the page with them and check what the preview couldn't show:
 
 - The right tasks are under Today and This week.
 - Clicking a task's circle changes its status in their database.
-- Opening a task and changing a date, then checking the database.
+- Opening a task and changing its name or a date, then checking the database.
+- If they kept deleting: delete a test task, then Undo, and check it came back.
 - Each menu opens and lists what they expect.
 - The weather shows their place.
 - On a phone: the foot of the page clears Notion's own bar.

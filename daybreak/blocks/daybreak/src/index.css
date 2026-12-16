@@ -11,10 +11,13 @@
   --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-serif: "Crimson Pro Variable", Georgia, "Times New Roman", serif;
   --ink: #f5ede3;
-  --ink-soft: rgba(245, 237, 227, 0.78);
-  --ink-faint: rgba(245, 237, 227, 0.56);
+  --ink-soft: rgba(245, 237, 227, 0.84);
+  --ink-faint: rgba(245, 237, 227, 0.68);
   --ember: #ff9d73;
-  --shadow: 0 1px 18px rgba(0, 0, 0, 0.45);
+  /* Ember for small words on the photograph: a lighter tint, so it reads on a bright sky. */
+  --ember-ink: #ffc3a8;
+  /* A tight dark edge to keep letters crisp on a bright patch, and a wide soft one behind the line. */
+  --shadow: 0 0 1px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.32), 0 1px 18px rgba(0, 0, 0, 0.45);
 
   /*
    * Glass: the one material everything that floats is made of. Three weights,
@@ -44,8 +47,13 @@
 
   /* Motion: things glide and settle. Nothing bounces, flashes or spins for show. */
   --ease-glide: cubic-bezier(0.3, 0.7, 0.2, 1);
-  --time-glide: 0.38s;
+  /* Four speeds, and no others. Quick: a control answering a press or the pointer.
+     Open: a menu, pane or sheet arriving. Glide: a larger move. Ambient: the
+     photograph and its colours changing, which is scenery and may be slow. */
   --time-quick: 0.15s;
+  --time-open: 0.2s;
+  --time-glide: 0.3s;
+  --time-ambient: 1.2s;
   font-family: var(--font-sans);
   color: var(--ink);
 }
@@ -58,6 +66,8 @@
 .daybreak {
   position: relative;
   display: grid;
+  /* One column that may shrink: left to itself it grows to its widest line and pushes the page off a phone. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   height: clamp(640px, 100vh, 1400px);
   overflow: hidden;
@@ -77,7 +87,7 @@
 
 .backdrop {
   z-index: -1;
-  transition: background-color 1.2s ease;
+  transition: background-color var(--time-ambient) ease;
 }
 
 .backdrop-photo {
@@ -86,11 +96,124 @@
   animation: photo-in 0.9s ease both;
 }
 
-/* Darkens the two sides, where the words are, and leaves the middle of the photograph clear. */
+/*
+ * Darkens the photograph where the words are: the two sides and a band along
+ * the top, where the sky usually is and the smallest words sit. The middle is
+ * left clear. The fades are eased over several stops so no edge shows.
+ */
 .backdrop-shade {
   background:
-    linear-gradient(to right, rgba(10, 14, 20, 0.5), rgba(10, 14, 20, 0.12) 38%, rgba(10, 14, 20, 0) 52%, rgba(10, 14, 20, 0.14) 66%, rgba(10, 14, 20, 0.46)),
-    linear-gradient(to bottom, rgba(10, 14, 20, 0.34), rgba(10, 14, 20, 0.04) 26%, rgba(10, 14, 20, 0.06) 64%, rgba(10, 14, 20, 0.56));
+    linear-gradient(
+      to right,
+      rgba(10, 14, 20, 0.52),
+      rgba(10, 14, 20, 0.5) 22%,
+      rgba(10, 14, 20, 0.36) 34%,
+      rgba(10, 14, 20, 0.14) 45%,
+      rgba(10, 14, 20, 0) 54%,
+      rgba(10, 14, 20, 0) 58%,
+      rgba(10, 14, 20, 0.16) 67%,
+      rgba(10, 14, 20, 0.38) 80%,
+      rgba(10, 14, 20, 0.48)
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(10, 14, 20, 0.46),
+      rgba(10, 14, 20, 0.4) 9%,
+      rgba(10, 14, 20, 0.2) 18%,
+      rgba(10, 14, 20, 0.05) 28%,
+      rgba(10, 14, 20, 0.06) 64%,
+      rgba(10, 14, 20, 0.3) 84%,
+      rgba(10, 14, 20, 0.56)
+    );
+}
+
+/*
+ * A second shade, shown only where the photograph is bright behind the words.
+ * The page reads the photograph (shade.ts) and sets one share, 0 to 1, for
+ * each place words sit (pales.ts): the left, the right, the top and the foot.
+ * A dark picture is left as it is; a bright sky darkens the top and nothing
+ * else. The strongest figure in each place is also in pales.ts: change them
+ * together.
+ */
+@property --pale-left {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --pale-right {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --pale-top {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --pale-foot {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --pale-mid {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.2;
+}
+
+@property --pale-all {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+.backdrop {
+  transition:
+    background-color var(--time-ambient) ease,
+    --pale-left var(--time-ambient) ease,
+    --pale-right var(--time-ambient) ease,
+    --pale-top var(--time-ambient) ease,
+    --pale-foot var(--time-ambient) ease,
+    --pale-mid var(--time-ambient) ease,
+    --pale-all var(--time-ambient) ease;
+}
+
+.backdrop-shade::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    /*
+     * The tasks' column is 520px wide at most and starts 36px in, so the shade
+     * holds to 560px, not to a share of the width: on a narrow window the
+     * titles used to run past it. 0.64 here, with the first shade, keeps a
+     * title and its due date at 4.5 to 1 on a pure white photograph to the
+     * end of the line.
+     */
+    linear-gradient(
+      to right,
+      rgb(10 14 20 / calc(0.64 * var(--pale-left))),
+      rgb(10 14 20 / calc(0.64 * var(--pale-left))) 560px,
+      rgb(10 14 20 / calc(0.32 * var(--pale-left) + 0.25 * var(--pale-mid))) calc(560px + 9%),
+      /* The middle is never left bare while the sides are dark: see MIDDLE in pales.ts. */
+      rgb(10 14 20 / calc(0.55 * var(--pale-mid))) calc(560px + 18%),
+      rgb(10 14 20 / calc(0.55 * var(--pale-mid))) max(60%, calc(560px + 20%)),
+      rgb(10 14 20 / calc(0.36 * var(--pale-right) + 0.2 * var(--pale-mid))) max(68%, calc(560px + 24%)),
+      rgb(10 14 20 / calc(0.6 * var(--pale-right))) max(78%, calc(560px + 26%)),
+      rgb(10 14 20 / calc(0.6 * var(--pale-right)))
+    ),
+    linear-gradient(
+      to bottom,
+      rgb(10 14 20 / calc(0.5 * var(--pale-top))),
+      rgb(10 14 20 / calc(0.42 * var(--pale-top))) 12%,
+      rgb(10 14 20 / 0) 30%,
+      rgb(10 14 20 / 0) 72%,
+      rgb(10 14 20 / calc(0.45 * var(--pale-foot)))
+    );
 }
 
 @keyframes photo-in {
@@ -118,7 +241,7 @@
 /* The mark takes a tint of the photograph it sits on, set per photo in photos.ts. */
 .mark {
   flex: none;
-  transition: color 1.6s ease;
+  transition: color var(--time-ambient) ease;
 }
 
 /* Optional words in the top-left corner: MARK in config.ts. Swap in your own logo here if you have one. */
@@ -153,23 +276,30 @@
   border-radius: 999px;
   background: none;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-soft);
   text-shadow: inherit;
   cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  transition: color var(--time-quick) ease, background var(--time-quick) ease, border-color var(--time-quick) ease, transform var(--time-quick) ease;
 }
 
 .menu-button svg {
   opacity: 0.55;
 }
 
-.menu-button:hover,
 .menu-button.is-open {
   border-color: var(--glass-line);
   background: var(--glass);
   color: var(--ink);
+}
+
+@media (hover: hover) {
+  .menu-button:hover {
+    border-color: var(--glass-line);
+    background: var(--glass);
+    color: var(--ink);
+  }
 }
 
 .menu-button:focus-visible,
@@ -194,7 +324,7 @@
   -webkit-backdrop-filter: var(--blur-sheet);
   box-shadow: var(--glass-shine), var(--lift-sheet);
   text-shadow: none;
-  animation: menu-in 0.16s ease both;
+  animation: menu-in var(--time-open) var(--ease-glide) both;
 }
 
 @keyframes menu-in {
@@ -227,11 +357,20 @@
   cursor: pointer;
 }
 
-.menu-row:hover {
-  background: rgba(245, 237, 227, 0.1);
+@media (hover: hover) {
+  .menu-row:hover {
+    background: rgba(245, 237, 227, 0.1);
+  }
+}
+
+.menu-row .kind-icon {
+  align-self: center;
+  margin-right: -4px;
+  color: var(--ink-faint);
 }
 
 .menu-row-title {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -240,14 +379,14 @@
 
 .menu-row-note {
   flex: none;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-faint);
 }
 
 .menu-quiet {
   margin: 0;
   padding: 10px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-soft);
 }
 
@@ -278,14 +417,14 @@
 
 .weather-words {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink);
 }
 
 .weather-detail {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-soft);
 }
 
@@ -307,10 +446,8 @@
 
 .date {
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: 16px;
+  font-weight: 500;
   color: var(--ink-soft);
 }
 
@@ -338,16 +475,23 @@
   min-width: 0;
 }
 
-.label {
+/* A section's name: an icon and plain words, in sentence case. Never small capitals. */
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   margin: 0 0 8px;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
+  line-height: 1.3;
+  color: var(--ink-soft);
 }
 
-.tasks + .label {
+.kind-icon {
+  flex: none;
+}
+
+.tasks + .heading {
   margin-top: 18px;
 }
 
@@ -367,15 +511,17 @@
   border-radius: 999px;
   background: none;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-soft);
   text-shadow: inherit;
   cursor: pointer;
 }
 
-.more:hover {
-  color: var(--ink);
-  background: rgba(245, 237, 227, 0.12);
+@media (hover: hover) {
+  .more:hover {
+    color: var(--ink);
+    background: rgba(245, 237, 227, 0.12);
+  }
 }
 
 /* ── The calendar, above the tasks ────────────────────────────────────────── */
@@ -409,12 +555,14 @@
   cursor: pointer;
 }
 
-.event-line:hover .event-title {
-  background: rgba(245, 237, 227, 0.12);
+@media (hover: hover) {
+  .event-line:hover .event-title {
+    background: rgba(245, 237, 227, 0.12);
+  }
 }
 
 .event-time {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
@@ -439,7 +587,7 @@
 
 .events-more {
   margin: 4px 0 0 64px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-soft);
 }
 
@@ -479,8 +627,8 @@
   background: none;
   cursor: pointer;
   transition:
-    color 0.15s ease,
-    transform 0.15s ease;
+    color var(--time-quick) ease,
+    transform var(--time-quick) ease;
 }
 
 .status-icon {
@@ -513,8 +661,10 @@
   stroke: #1c2533;
 }
 
-.task-step:hover:not(:disabled) {
-  transform: scale(1.14);
+@media (hover: hover) {
+  .task-step:hover:not(:disabled) {
+    transform: scale(1.14);
+  }
 }
 
 .task-step:disabled {
@@ -541,19 +691,22 @@
   cursor: pointer;
 }
 
-.task-title:hover {
-  background: rgba(245, 237, 227, 0.12);
+@media (hover: hover) {
+  .task-title:hover {
+    background: rgba(245, 237, 227, 0.12);
+  }
 }
 
 .task-note {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
   color: var(--ink-soft);
 }
 
 .task-note.is-urgent {
-  color: var(--ember);
+  font-weight: 600;
+  color: var(--ember-ink);
 }
 
 .task.is-closing {
@@ -597,18 +750,20 @@
   background: none;
   color: var(--ink-faint);
   cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease, transform 0.4s ease;
+  transition: color var(--time-quick) ease, background var(--time-quick) ease, border-color var(--time-quick) ease, transform var(--time-glide) var(--ease-glide);
 }
 
 .shift-name {
   display: none;
 }
 
-.shift:hover {
-  border-color: var(--glass-line);
-  background: var(--glass);
-  color: var(--ink);
-  transform: rotate(180deg);
+@media (hover: hover) {
+  .shift:hover {
+    border-color: var(--glass-line);
+    background: var(--glass);
+    color: var(--ink);
+    transform: rotate(180deg);
+  }
 }
 
 .shift.is-busy {
@@ -640,7 +795,7 @@
 .credit span {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--ink-faint);
 }
@@ -658,8 +813,10 @@
   cursor: pointer;
 }
 
-.credit-link:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .credit-link:hover {
+    color: var(--ink);
+  }
 }
 
 .word {
@@ -678,7 +835,7 @@
 .word-gloss {
   display: block;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-soft);
 }
 
@@ -698,14 +855,16 @@
   backdrop-filter: var(--blur-chip);
   -webkit-backdrop-filter: var(--blur-chip);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink);
   cursor: pointer;
 }
 
-.week-toggle:hover {
-  background: rgba(20, 27, 38, 0.66);
+@media (hover: hover) {
+  .week-toggle:hover {
+    background: rgba(20, 27, 38, 0.66);
+  }
 }
 
 .week-count {
@@ -733,7 +892,7 @@
   -webkit-backdrop-filter: var(--blur-sheet);
   box-shadow: var(--glass-shine), var(--lift-sheet);
   text-shadow: none;
-  animation: panel-in 0.18s ease both;
+  animation: panel-in var(--time-open) var(--ease-glide) both;
 }
 
 @keyframes panel-in {
@@ -754,13 +913,13 @@
 }
 
 .panel .task-title {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 450;
 }
 
 .panel-empty {
   margin: 4px 4px 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-soft);
 }
 
@@ -768,7 +927,7 @@
   margin: 10px 4px 0;
   padding-top: 10px;
   border-top: 1px solid var(--glass-line);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-soft);
 }
 
@@ -782,7 +941,7 @@
   place-items: center;
   padding: 24px;
   background: var(--veil);
-  animation: veil-in 0.18s ease backwards;
+  animation: veil-in var(--time-open) ease backwards;
 }
 
 /* The veil fades by colour, not opacity: an element that is fading its opacity
@@ -806,7 +965,7 @@
   -webkit-backdrop-filter: var(--blur-pane);
   box-shadow: var(--glass-shine), var(--lift-pane);
   outline: none;
-  animation: reader-in 0.22s ease both;
+  animation: reader-in var(--time-open) var(--ease-glide) both;
 }
 
 @keyframes reader-in {
@@ -832,9 +991,11 @@
   cursor: pointer;
 }
 
-.reader-close:hover {
-  background: rgba(245, 237, 227, 0.12);
-  color: var(--ink);
+@media (hover: hover) {
+  .reader-close:hover {
+    background: rgba(245, 237, 227, 0.12);
+    color: var(--ink);
+  }
 }
 
 .reader-title {
@@ -862,17 +1023,19 @@
   border-radius: var(--radius-chip);
   background: var(--glass-chip);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.3;
   color: var(--ink);
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--time-quick) ease, border-color var(--time-quick) ease, color var(--time-quick) ease;
+  transition: background var(--time-quick) ease, border-color var(--time-quick) ease, color var(--time-quick) ease, transform var(--time-quick) ease;
 }
 
-.chip:hover {
-  background: var(--glass-chip-hover);
+@media (hover: hover) {
+  .chip:hover {
+    background: var(--glass-chip-hover);
+  }
 }
 
 .chip:active {
@@ -890,9 +1053,11 @@
   color: var(--ink-faint);
 }
 
-.chip.is-empty:hover {
-  background: var(--glass-chip);
-  color: var(--ink-soft);
+@media (hover: hover) {
+  .chip.is-empty:hover {
+    background: var(--glass-chip);
+    color: var(--ink-soft);
+  }
 }
 
 .chip .status-icon {
@@ -987,7 +1152,7 @@
 }
 
 .field-note {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--ink-soft);
 }
@@ -1014,9 +1179,11 @@
   height: 12px;
 }
 
-.field-clear:hover {
-  background: var(--glass-chip);
-  color: var(--ink);
+@media (hover: hover) {
+  .field-clear:hover {
+    background: var(--glass-chip);
+    color: var(--ink);
+  }
 }
 
 /* The other options, laid out beside the pill once it is pressed. */
@@ -1039,9 +1206,11 @@
   color: var(--ink-soft);
 }
 
-.chip.is-option:hover {
-  background: var(--glass-chip-hover);
-  color: var(--ink);
+@media (hover: hover) {
+  .chip.is-option:hover {
+    background: var(--glass-chip-hover);
+    color: var(--ink);
+  }
 }
 
 .reader-facts {
@@ -1068,13 +1237,13 @@
 }
 
 .reader-fact dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-faint);
 }
 
 .reader-fact dd {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.45;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -1097,15 +1266,17 @@
   border-radius: 999px;
   background: none;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background var(--time-quick) ease;
 }
 
-.reader-action:hover {
-  background: rgba(245, 237, 227, 0.12);
+@media (hover: hover) {
+  .reader-action:hover {
+    background: rgba(245, 237, 227, 0.12);
+  }
 }
 
 .reader-action.is-primary {
@@ -1114,8 +1285,10 @@
   color: #1c2533;
 }
 
-.reader-action.is-primary:hover {
-  background: #fff8ef;
+@media (hover: hover) {
+  .reader-action.is-primary:hover {
+    background: #fff8ef;
+  }
 }
 
 /* ── Messages ─────────────────────────────────────────────────────────────── */
@@ -1131,15 +1304,44 @@
   border-radius: 12px;
   background: rgba(20, 27, 38, 0.82);
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 14px;
   color: #f5ede3;
 }
 
 /* ── Keyboard, motion, small frames ───────────────────────────────────────── */
 
-.daybreak button:focus-visible {
+.daybreak button:focus-visible,
+.daybreak a:focus-visible,
+.daybreak input:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+/*
+ * Small things. Headings break into even lines and paragraphs never leave one
+ * word alone on the last line. A tap is answered at once, with no grey flash
+ * and no wait for a second tap.
+ */
+.daybreak {
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+.daybreak button,
+.daybreak a {
+  touch-action: manipulation;
+}
+
+.clock,
+.greeting,
+.heading,
+.reader-title {
+  text-wrap: balance;
+}
+
+.daybreak p,
+.task-title {
+  text-wrap: pretty;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1165,6 +1367,15 @@
 }
 
 @media (max-width: 760px) {
+  /* One column of words runs the full width, so the photograph is darkened evenly, not at the sides. */
+  .backdrop-shade {
+    background: linear-gradient(to bottom, rgba(10, 14, 20, 0.5), rgba(10, 14, 20, 0.34) 30%, rgba(10, 14, 20, 0.36) 66%, rgba(10, 14, 20, 0.6));
+  }
+
+  .backdrop-shade::after {
+    background: rgb(10 14 20 / calc(0.5 * var(--pale-all)));
+  }
+
   .top {
     flex-wrap: wrap;
     gap: 12px;
@@ -1177,8 +1388,9 @@
     order: 3;
     flex-basis: 100%;
     flex-wrap: nowrap;
-    margin: 0 -20px;
-    padding: 0 20px;
+    /* Room above and below, so a button's focus ring is not cut off by the scrolling row. */
+    margin: -4px -20px;
+    padding: 4px 20px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -1224,9 +1436,16 @@
   /* Too narrow for two columns: the time goes above the tasks. */
   .middle {
     grid-template-columns: minmax(0, 1fr);
-    align-content: center;
+    /* Centred while it fits; when the list is longer than the screen it starts at the top and scrolls. */
+    align-content: safe center;
     gap: 28px;
     padding: 12px 20px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .middle::-webkit-scrollbar {
+    display: none;
   }
 
   .time {
@@ -1260,7 +1479,7 @@
     margin-right: 0;
     padding: 0 6px;
     font: inherit;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
   }
 
@@ -1300,5 +1519,216 @@
 
   .notice {
     bottom: calc(172px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/*
+ * A finger needs more room than a pointer: anything pressed is at least 44px
+ * tall on a touch screen, and a field is 16px so the phone does not zoom in on it.
+ */
+@media (pointer: coarse) {
+  .menu-button {
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+
+  .task-title {
+    padding-block: 10px;
+  }
+
+  .task-step {
+    position: relative;
+  }
+
+  /* The circle stays its size; the area that takes the press grows around it. */
+  .task-step::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+
+  .menu-row {
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .field-date-input {
+    font-size: 16px;
+  }
+}
+
+/*
+ * Words that only say "wait" hold back for most of a second: a list that
+ * arrives quickly never flashes them, and one that is slow is explained.
+ */
+.is-waiting {
+  animation: wait-in var(--time-open) ease 0.8s both;
+}
+
+@keyframes wait-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A press is felt: what is pressed gives a little. */
+.menu-button:active,
+.chip:active,
+.week-toggle:active {
+  transform: scale(0.97);
+}
+
+/* With "reduce motion" on, nothing on the page moves: whatever was missed above is caught here. */
+@media (prefers-reduced-motion: reduce) {
+  .daybreak *,
+  .daybreak *::before,
+  .daybreak *::after {
+    animation-duration: 0.01s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01s !important;
+  }
+}
+
+/* A list that scrolls inside the page keeps its scrolling to itself, so reaching its end does not move the page behind it. */
+.menu-list,
+.panel,
+.reader {
+  overscroll-behavior: contain;
+}
+
+/* A chosen task or menu row (Picker.tsx): the wash reaches a little past the words, without moving them. */
+.task[data-picked] {
+  margin-inline: -8px;
+  padding-inline: 8px;
+}
+
+.menu-rows > li[data-picked] {
+  border-radius: 8px;
+}
+
+/* A task's name in the reader can be rewritten in place. It looks like the name until it is pressed. */
+.reader-title.is-editable {
+  margin-inline: -6px;
+  padding-left: 6px;
+  padding-right: 30px;
+  border-radius: 6px;
+  outline: none;
+  cursor: text;
+  transition: background-color var(--time-quick) ease;
+}
+
+@media (hover: hover) {
+  .reader-title.is-editable:hover {
+    background: rgba(245, 237, 227, 0.08);
+  }
+}
+
+.reader-title.is-editable:focus {
+  background: rgba(245, 237, 227, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(245, 237, 227, 0.3);
+}
+
+/* ── Very wide windows ────────────────────────────────────────────────────── */
+
+/*
+ * Past 1320px across the page stops stretching. The words keep to a stage of
+ * that width in the middle, and the photograph carries on to both edges.
+ * Without this the menus sat five thousand pixels from whatever they belonged
+ * to. The mark, the menus and the content share one margin.
+ */
+.daybreak {
+  --stage: 1320px;
+  --wing: max(0px, calc((100vw - var(--stage)) / 2));
+}
+
+@media (min-width: 1321px) {
+  .daybreak {
+    padding-inline: var(--wing);
+  }
+
+  /*
+   * Both shades are drawn across the stage, where the words are (STAGE in
+   * pales.ts is the same figure), with the same stops as above measured from
+   * the stage's sides. Outside it each side's shade eases off towards the
+   * edge without ever clearing, so the stage has no hard side and a bright
+   * corner of the photograph does not glow. The bands along the top and the
+   * foot still run the full width.
+   */
+  .backdrop-shade {
+    background:
+      linear-gradient(
+        to right,
+        rgba(10, 14, 20, 0.34),
+        rgba(10, 14, 20, 0.52) var(--wing),
+        rgba(10, 14, 20, 0.5) calc(var(--wing) + 0.22 * var(--stage)),
+        rgba(10, 14, 20, 0.36) calc(var(--wing) + 0.34 * var(--stage)),
+        rgba(10, 14, 20, 0.14) calc(var(--wing) + 0.45 * var(--stage)),
+        rgba(10, 14, 20, 0) calc(var(--wing) + 0.54 * var(--stage)),
+        rgba(10, 14, 20, 0) calc(var(--wing) + 0.58 * var(--stage)),
+        rgba(10, 14, 20, 0.16) calc(var(--wing) + 0.67 * var(--stage)),
+        rgba(10, 14, 20, 0.38) calc(var(--wing) + 0.8 * var(--stage)),
+        rgba(10, 14, 20, 0.48) calc(100% - var(--wing)),
+        rgba(10, 14, 20, 0.32)
+      ),
+      linear-gradient(
+        to bottom,
+        rgba(10, 14, 20, 0.46),
+        rgba(10, 14, 20, 0.4) 9%,
+        rgba(10, 14, 20, 0.2) 18%,
+        rgba(10, 14, 20, 0.05) 28%,
+        rgba(10, 14, 20, 0.06) 64%,
+        rgba(10, 14, 20, 0.3) 84%,
+        rgba(10, 14, 20, 0.56)
+      );
+  }
+
+  .backdrop-shade::after {
+    background:
+      linear-gradient(
+        to right,
+        rgb(10 14 20 / calc(0.4 * var(--pale-left))),
+        rgb(10 14 20 / calc(0.64 * var(--pale-left))) var(--wing),
+        rgb(10 14 20 / calc(0.64 * var(--pale-left))) calc(var(--wing) + 560px),
+        rgb(10 14 20 / calc(0.32 * var(--pale-left) + 0.25 * var(--pale-mid))) calc(var(--wing) + 560px + 0.09 * var(--stage)),
+        rgb(10 14 20 / calc(0.55 * var(--pale-mid))) calc(var(--wing) + 560px + 0.18 * var(--stage)),
+        rgb(10 14 20 / calc(0.55 * var(--pale-mid))) calc(var(--wing) + 0.6 * var(--stage)),
+        rgb(10 14 20 / calc(0.36 * var(--pale-right) + 0.2 * var(--pale-mid))) calc(var(--wing) + 0.68 * var(--stage)),
+        rgb(10 14 20 / calc(0.6 * var(--pale-right))) calc(var(--wing) + 0.78 * var(--stage)),
+        rgb(10 14 20 / calc(0.6 * var(--pale-right))) calc(100% - var(--wing)),
+        rgb(10 14 20 / calc(0.38 * var(--pale-right)))
+      ),
+      linear-gradient(
+        to bottom,
+        rgb(10 14 20 / calc(0.5 * var(--pale-top))),
+        rgb(10 14 20 / calc(0.42 * var(--pale-top))) 12%,
+        rgb(10 14 20 / 0) 30%,
+        rgb(10 14 20 / 0) 72%,
+        rgb(10 14 20 / calc(0.45 * var(--pale-foot)))
+      );
+  }
+}
+
+/*
+ * The mark and the menus share a middle line: both rows are the same height
+ * and centre what is in them.
+ */
+@media (min-width: 761px) {
+  .mark {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+  }
+
+  .menus {
+    align-items: center;
+    min-height: 36px;
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 901px) {
+  .mark,
+  .menus {
+    min-height: 44px;
   }
 }

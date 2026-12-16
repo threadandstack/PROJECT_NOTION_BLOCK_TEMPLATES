@@ -1,4 +1,5 @@
 import { getViewer } from "@notionhq/custom-blocks/users"
+import type { CSSProperties } from "react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { CalEvent } from "./calendar"
 import { eventNote, eventTime, isNow, planAgenda, toEvents } from "./calendar"
@@ -26,7 +27,7 @@ import {
   taskLimit,
   toTasks,
 } from "./day"
-import { ChevronIcon, ShiftIcon, SkyIcon, StatusIcon } from "./icons"
+import { ChevronIcon, KindIcon, ShiftIcon, SkyIcon, StatusIcon } from "./icons"
 import type { ReaderItem } from "./Reader"
 import { Reader } from "./Reader"
 import { eventFacts } from "./facts"
@@ -34,8 +35,11 @@ import { fieldWrite, taskFields, type Choice, type Field, type FieldValue } from
 import type { OpenRow } from "./TopMenus"
 import { Menus } from "./TopMenus"
 import type { Photo } from "./photos"
-import { photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
-import { settle, stamp } from "./pool"
+import { evenPales, palesFor, paleVars, stageShare } from "./pales"
+import { paleOf, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
+import { pickable, Picker } from "./Picker"
+import { type Reading, readPicture } from "./shade"
+import { settle, stamp, suits } from "./pool"
 import type { Row, WriteResult } from "./rows"
 import { openLink, useRows, useSchemasByKey } from "./rows"
 import { MARK, PLACE } from "./config"
@@ -146,6 +150,25 @@ function readPanelOpen(): boolean {
  */
 function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boolean) => void }) {
   const [layers, setLayers] = useState<{ id: number; url: string }[]>([])
+  // The photograph read small, so the page can see how bright it is behind its words (shade.ts).
+  const [reading, setReading] = useState<{ id: number; picture: Reading }>()
+  const [windowShape, setWindowShape] = useState(() => window.innerWidth / Math.max(1, window.innerHeight))
+  const [stage, setStage] = useState(() => stageShare(window.innerWidth))
+
+  useEffect(() => {
+    const measure = () => {
+      setWindowShape(window.innerWidth / Math.max(1, window.innerHeight))
+      setStage(stageShare(window.innerWidth))
+    }
+    window.addEventListener("resize", measure)
+    return () => window.removeEventListener("resize", measure)
+  }, [])
+
+  // Until the photograph has been read, or if it can't be, its one dominant colour stands in for it.
+  const pales = useMemo(
+    () => (reading?.id === photo.id ? palesFor(reading.picture, windowShape, stage) : evenPales(photo.pale ?? paleOf(photo.tone))),
+    [reading, photo, windowShape, stage]
+  )
   const settled = useRef(onSettled)
   settled.current = onSettled
 
@@ -160,6 +183,7 @@ function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boole
           if (!alive) return
           setLayers((current) => [...current.filter((layer) => layer.id !== photo.id).slice(-1), { id: photo.id, url: module.default }])
           settled.current(true)
+          void readPicture(module.default).then((picture) => alive && picture && setReading({ id: photo.id, picture }))
         }
         image.onerror = fail
         image.src = module.default
@@ -171,7 +195,7 @@ function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boole
   }, [photo])
 
   return (
-    <div className="backdrop" style={{ backgroundColor: photo.tone }} aria-hidden="true">
+    <div className="backdrop" style={{ backgroundColor: photo.tone, ...paleVars(pales) } as CSSProperties} aria-hidden="true">
       {layers.map((layer) => (
         <div key={layer.id} className="backdrop-photo" style={{ backgroundImage: `url(${layer.url})` }} />
       ))}
@@ -201,7 +225,7 @@ function TaskLine({
 }) {
   const note = dateNote(task, today)
   return (
-    <li className={closing ? "task is-closing" : "task"}>
+    <li className={closing ? "task is-closing" : "task"} {...pickable(task.row, "task")}>
       <button
         type="button"
         className="task-step"
@@ -259,10 +283,13 @@ export function App() {
         .flatMap((row) => {
           const photo = poolPhoto(row.id, row.propertiesByKey)
           const chosen = row.propertiesByKey.chosen
+          // A photograph too dark for this part of the day is left out, on every Daybreak page alike.
+          const colour = row.propertiesByKey.colour
+          if (!suits(typeof colour === "string" ? colour : undefined, band)) return []
           return photo ? [{ photo, row, chosen: typeof chosen === "string" ? chosen : undefined }] : []
         })
         .sort((one, other) => one.photo.id - other.photo.id),
-    [poolQuery.rows]
+    [poolQuery.rows, band]
   )
   // If the database is slow or an image won't load, the bundled photographs step in.
   const [poolLate, setPoolLate] = useState(false)
@@ -572,7 +599,8 @@ export function App() {
               <span className="weather-temp">{weather.temperature}°</span>
             </div>
             <div className="weather-words">
-              {skyWord(weather.sky)} · {PLACE.name}
+              {/* The place is in the label for screen readers; on the page it would only repeat what the reader knows. */}
+              {skyWord(weather.sky)}
             </div>
             <div className="weather-detail">
               {outlookLine ? `${outlookLine} · ` : ""}
@@ -587,7 +615,10 @@ export function App() {
         <div className="focus" aria-live="polite">
           {agenda.shown.length > 0 && (
             <div className="agenda">
-              <p className="label">{agenda.label === "Tomorrow" ? "Tomorrow" : "Calendar"}</p>
+              <h2 className="heading">
+                <KindIcon name="calendar" />
+                {agenda.label === "Tomorrow" ? "Tomorrow" : "Calendar"}
+              </h2>
               <ul className="events">
                 {agenda.shown.map((event) => (
                   <EventLine key={event.id} event={event} now={now} onOpen={openEvent} />
@@ -597,12 +628,15 @@ export function App() {
             </div>
           )}
           {error && rows.length === 0 ? (
-            <p className="focus-quiet">Your tasks aren't reachable just now.</p>
+            <p className="focus-quiet">Your tasks can't be reached. Reload the page; if Notion asks, approve access again.</p>
           ) : (
             <>
               {centre.length > 0 && (
                 <>
-                  <p className="label">Today</p>
+                  <h2 className="heading">
+                    <KindIcon name="today" />
+                    Today
+                  </h2>
                   <ul className="tasks">{centre.map(line)}</ul>
                   {overflow.length > 0 && (
                     <button type="button" className="more" onClick={() => !panelOpen && togglePanel()}>
@@ -614,7 +648,10 @@ export function App() {
               {summary && <p className="focus-quiet">{summary}</p>}
               {weekShown.length > 0 && (
                 <>
-                  <p className="label">This week</p>
+                  <h2 className="heading">
+                    <KindIcon name="week" />
+                    This week
+                  </h2>
                   <ul className="tasks">{weekShown.map(line)}</ul>
                 </>
               )}
@@ -641,7 +678,7 @@ export function App() {
                 {listed.length > 0 ? (
                   <ul className="tasks">{listed.map(line)}</ul>
                 ) : (
-                  <p className="panel-empty">{isLoading ? "Fetching your week…" : "Nothing else this week."}</p>
+                  <p className={isLoading ? "panel-empty is-waiting" : "panel-empty"}>{isLoading ? "Fetching your week…" : "Nothing else this week."}</p>
                 )}
                 {day.inbox > 0 && (
                   <p className="panel-foot">
@@ -652,7 +689,8 @@ export function App() {
             )}
             <button type="button" className="week-toggle" aria-expanded={panelOpen} onClick={togglePanel}>
               This week
-              <span className="week-count">{listed.length}</span>
+              {/* A nought is not news: the count shows only when there is something to count. */}
+              {listed.length > 0 && <span className="week-count">{listed.length}</span>}
               <ChevronIcon up={!panelOpen} />
             </button>
           </div>
@@ -696,10 +734,21 @@ export function App() {
           fields={readingFields}
           onStep={(step) => reading.task && setStep(reading.task, step)}
           onField={saveField}
+          onRename={
+            reading.task
+              ? async (title) => {
+                  const result = await reading.task!.row.update({ properties: { title: { type: "title", title: [{ plainText: title }] } } as Parameters<Row["update"]>[0]["properties"] })
+                  if (result.status === "error") say(`Couldn't rename that. ${result.error.message}`)
+                  return result
+                }
+              : undefined
+          }
           onClose={closeReader}
           onNotice={say}
         />
       )}
+
+      <Picker onNotice={say} />
 
       {notice && (
         <div className="notice" role="alert">
